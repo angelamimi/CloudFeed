@@ -25,7 +25,6 @@ import UIKit
 
 @MainActor
 protocol FavoritesDelegate: AnyObject {
-    func fetching()
     func dataSourceUpdated()
     func bulkEditFinished(error: Bool)
     func fetchResultReceived(resultItemCount: Int?)
@@ -78,7 +77,7 @@ final class FavoritesViewModel {
 
         var snapshot = dataSource.snapshot()
         snapshot.appendSections([0])
-        dataSource.applySnapshotUsingReloadData(snapshot)
+        applyReload(snapshot: snapshot)
     }
 
     func share(metadatas: [Metadata]) {
@@ -154,21 +153,16 @@ final class FavoritesViewModel {
         return dataSource.indexPath(for: metadata.id)
     }
 
-    func resetDataSource() {
+    func resetDataSource(completion: (@Sendable () -> Void)? = nil) {
 
         guard dataSource != nil else { return }
 
         metadatas.removeAll()
 
-        dataSourceQueue.async { [weak self] in
-            DispatchQueue.main.async { [weak self] in
-                if var snapshot = self?.dataSource.snapshot() {
-                    snapshot.deleteAllItems()
-                    snapshot.appendSections([0])
-                    self?.dataSource.applySnapshotUsingReloadData(snapshot)
-                }
-            }
-        }
+        var snapshot = dataSource.snapshot()
+        snapshot.deleteAllItems()
+        snapshot.appendSections([0])
+        applyReload(snapshot: snapshot, completion: completion)
     }
 
     func reload() {
@@ -189,8 +183,6 @@ final class FavoritesViewModel {
 
         guard let currentUser = Environment.current.currentUser,
               let currentServer = Environment.current.currentServer else { return }
-
-        delegate.fetching()
 
         syncTask = Task { [weak self] in
             await self?.sync(type: type, from: from, to: to, refresh: refresh, user: currentUser, server: currentServer)
@@ -504,34 +496,48 @@ final class FavoritesViewModel {
 
     private func apply(snapshot: NSDiffableDataSourceSnapshot<Int, Metadata.ID>, animate: Bool, notify: Bool, bulk: Bool = false, bulkError: Bool = false) {
 
-        dataSourceQueue.async { [weak self] in
-            DispatchQueue.main.async { [weak self] in
-                if bulk {
-                    self?.dataSource.apply(snapshot, animatingDifferences: animate, completion: { [weak self] in
-                        self?.delegate.bulkEditFinished(error: bulkError)
-                    })
-                } else if notify {
-                    self?.dataSource.apply(snapshot, animatingDifferences: animate, completion: { [weak self] in
-                        self?.delegate.dataSourceUpdated()
-                    })
-                } else {
-                    self?.dataSource.apply(snapshot, animatingDifferences: animate)
+        if bulk {
+            apply(snapshot: snapshot, animate: animate, completion: { [weak self] in
+                Task { @MainActor [weak self] in
+                    self?.delegate.bulkEditFinished(error: bulkError)
                 }
-            }
+            })
+        } else if notify {
+            apply(snapshot: snapshot, animate: animate, completion: { [weak self] in
+                Task { @MainActor [weak self] in
+                    self?.delegate.dataSourceUpdated()
+                }
+            })
+        } else {
+            apply(snapshot: snapshot, animate: animate)
         }
     }
 
     private func applyReload(snapshot: NSDiffableDataSourceSnapshot<Int, Metadata.ID>, notify: Bool, refresh: Bool) {
 
+        if notify {
+            applyReload(snapshot: snapshot, completion: { [weak self] in
+                Task { @MainActor [weak self] in
+                    self?.delegate.dataSourceUpdated()
+                }
+            })
+        } else {
+            applyReload(snapshot: snapshot)
+        }
+    }
+
+    private func apply(snapshot: NSDiffableDataSourceSnapshot<Int, Metadata.ID>, animate: Bool, completion: (@Sendable () -> Void)? = nil) {
         dataSourceQueue.async { [weak self] in
             DispatchQueue.main.async { [weak self] in
-                if notify {
-                    self?.dataSource.applySnapshotUsingReloadData(snapshot, completion: { [weak self] in
-                        self?.delegate.dataSourceUpdated()
-                    })
-                } else {
-                    self?.dataSource.applySnapshotUsingReloadData(snapshot)
-                }
+                self?.dataSource.apply(snapshot, animatingDifferences: animate, completion: completion)
+            }
+        }
+    }
+
+    private func applyReload(snapshot: NSDiffableDataSourceSnapshot<Int, Metadata.ID>, completion: (@Sendable () -> Void)? = nil) {
+        dataSourceQueue.async { [weak self] in
+            DispatchQueue.main.async { [weak self] in
+                self?.dataSource.applySnapshotUsingReloadData(snapshot, completion: completion)
             }
         }
     }

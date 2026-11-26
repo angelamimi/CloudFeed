@@ -142,6 +142,8 @@ class CollectionController: UIViewController {
 
     func setTitle(_ title: String) {
 
+        navigationItem.largeTitleDisplayMode = title.isEmpty ? .never : .always
+
         navigationItem.title = title
 
         navigationController?.navigationBar.prefersLargeTitles = tableMode ? false : true
@@ -154,10 +156,6 @@ class CollectionController: UIViewController {
         filterFromDate = nil
         filterToDate = nil
         filterType = .all
-    }
-
-    func hideEmptyView() {
-        emptyView.hide()
     }
 
     func isRefreshing() -> Bool {
@@ -221,6 +219,8 @@ class CollectionController: UIViewController {
         collectionView.refreshControl = UIRefreshControl()
         collectionView.refreshControl?.addAction(action, for: .valueChanged)
         collectionView.isPrefetchingEnabled = false
+
+        collectionView.isHidden = true
 
         if #available(iOS 26, *) {
             collectionView.topEdgeEffect.style = .soft
@@ -294,14 +294,6 @@ class CollectionController: UIViewController {
         }
     }
 
-    func initEmptyView(imageSystemName: String, title: String, description: String) {
-
-        let configuration = UIImage.SymbolConfiguration(pointSize: 48)
-        let image = UIImage(systemName: imageSystemName, withConfiguration: configuration)
-
-        emptyView.display(image: image, title: title, description: description)
-    }
-
     func updateLayoutType(_ layoutType: String) {
         guard let layout = collectionView.collectionViewLayout as? CollectionLayout else { return }
         layout.layoutType = layoutType
@@ -347,7 +339,7 @@ class CollectionController: UIViewController {
         return false
     }
 
-    func displayResults(emptyViewTitle: String, emptyViewDescription: String) {
+    func displayResults(imageSystemName: String, emptyViewTitle: String, emptyViewDescription: String) {
 
         let collectionCount = collectionView?.numberOfItems(inSection: 0) ?? 0
         let tableCount = tableView?.numberOfRows(inSection: 0) ?? 0
@@ -364,9 +356,8 @@ class CollectionController: UIViewController {
             collectionView?.isHidden = true
             tableView?.isHidden = true
 
-            emptyView.updateText(title: emptyViewTitle, description: emptyViewDescription)
+            emptyView.setup(imageSystemName: imageSystemName, title: emptyViewTitle, description: emptyViewDescription, ellipsis: false)
 
-            emptyView.show()
             setTitle("")
 
         } else {

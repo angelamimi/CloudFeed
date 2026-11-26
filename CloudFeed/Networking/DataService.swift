@@ -433,13 +433,13 @@ nonisolated final class DataService: NSObject, Sendable {
 
     func syncMedia(currentUserAccount: UserAccount?, currentServer: Server?, fromDate: Date, toDate: Date,
                    update: @concurrent @Sendable @escaping () async -> Void,
-                   finish: @concurrent @Sendable @escaping (_ error: Bool) async -> Void) async {
+                   search: @concurrent @Sendable @escaping () async -> Void) async -> (error: Bool, count: Int) {
 
-        guard let account = currentUserAccount?.account else { return }
-        guard let userId = currentUserAccount?.userId else { return }
-        guard let urlBase = currentServer?.urlBase else { return }
-        guard let mediaPath = await getMediaPath() else { return }
-        guard let startServerUrl = getStartServerUrl(mediaPath: mediaPath, currentUserAccount: currentUserAccount, currentServer: currentServer) else { return }
+        guard let account = currentUserAccount?.account else { return (true, 0) }
+        guard let userId = currentUserAccount?.userId else { return (true, 0) }
+        guard let urlBase = currentServer?.urlBase else { return (true, 0) }
+        guard let mediaPath = await getMediaPath() else { return (true, 0) }
+        guard let startServerUrl = getStartServerUrl(mediaPath: mediaPath, currentUserAccount: currentUserAccount, currentServer: currentServer) else { return (true, 0) }
 
         let updateFromChunk: @concurrent @Sendable ([Metadata], Date?, Date?, Date?, Date?) async -> Void = { [weak self] metadatas, syncFromDate, syncToDate, fromDate, toDate in
             guard !Task.isCancelled else { return }
@@ -447,8 +447,10 @@ nonisolated final class DataService: NSObject, Sendable {
                                       remoteMetadatas: metadatas, syncFromDate: syncFromDate, syncToDate: syncToDate, fromDate: fromDate, toDate: toDate, update: update)
         }
 
-        await nextcloudService.search(account: account, userId: userId, urlBase: urlBase, mediaPath: mediaPath,
-                                      fromDate: fromDate, toDate: toDate, update: updateFromChunk, finish: finish)
+        let result = await nextcloudService.search(account: account, userId: userId, urlBase: urlBase, mediaPath: mediaPath,
+                                                   fromDate: fromDate, toDate: toDate, update: updateFromChunk, search: search)
+
+        return result
     }
 
     private func syncMetadatas(account: String, mediaPath: String, startServerUrl: String, remoteMetadatas: [Metadata], syncFromDate: Date?, syncToDate: Date?, fromDate: Date?, toDate: Date?, update: @concurrent @Sendable @escaping () async -> Void) async {

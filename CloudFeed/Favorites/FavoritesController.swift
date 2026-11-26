@@ -57,7 +57,6 @@ class FavoritesController: CollectionController {
 
         initCollectionView(layoutType: viewModel.getLayoutType(), columnCount: viewModel.getColumnCount())
         initTitle(allowEdit: true, allowSelect: true, layoutType: viewModel.getLayoutType())
-        initEmptyView(imageSystemName: "star.fill", title: Strings.FavEmptyTitle, description: Strings.FavEmptyDescription)
     }
 
     override func viewWillDisappear(_ animated: Bool) {
@@ -78,11 +77,11 @@ class FavoritesController: CollectionController {
         }
     }
 
-    override func scrollViewDidEndDragging(_ scrollView: UIScrollView, willDecelerate decelerate: Bool) {
+    /*override func scrollViewDidEndDragging(_ scrollView: UIScrollView, willDecelerate decelerate: Bool) {
         if !decelerate {
             refreshVisibleItems()
         }
-    }
+    }*/
 
     override func scrollViewDidEndDecelerating(_ scrollView: UIScrollView) {
         super.scrollViewDidEndDecelerating(scrollView)
@@ -115,14 +114,19 @@ class FavoritesController: CollectionController {
 
     public func reload() {
         clear()
+        collectionView.isHidden = true
         syncFavorites()
     }
 
     public func clear() {
-        setTitle("")
+        //setTitle("")
         viewModel?.clearCache()
         scrollToTop(false)
-        viewModel?.resetDataSource()
+        viewModel?.resetDataSource(completion: { [weak self] in
+            Task { @MainActor [weak self] in
+                self?.setTitle("")
+            }
+        })
     }
 
     public func scrollToMetadata(metadata: Metadata) {
@@ -137,7 +141,7 @@ class FavoritesController: CollectionController {
 
     override func resetFilter() {
         super.resetFilter()
-        initTitle(allowEdit: false, allowSelect: true, layoutType: viewModel.getLayoutType())
+        initTitle(allowEdit: true, allowSelect: true, layoutType: viewModel.getLayoutType())
     }
 
     override func updateMediaType(_ type: Global.FilterType) {
@@ -240,15 +244,37 @@ class FavoritesController: CollectionController {
 
     private func syncFavorites() {
 
-        if collectionView.isHidden == true && emptyView.isHidden == false {
-            emptyView.hide(animate: false) //hiding empty view during sync looks better
+        if let from = filterFromDate, let to = filterToDate {
+            performFilter(from: from, to: to)
+        } else {
+            performSync(refresh: false)
+        }
+    }
+
+    private func performFilter(from: Date, to: Date) {
+
+        if collectionView.isHidden == true {
+            let formatter = DateIntervalFormatter()
+            formatter.dateStyle = .short
+            formatter.timeStyle = .none
+            let description = formatter.string(from: from, to: to)
+            emptyView.setup(imageSystemName: "line.3.horizontal.decrease", title: Strings.FavEmptyFilteringTitle, description: description, ellipsis: true)
+        } else {
+            showActivityIndicator()
         }
 
-        if let from = filterFromDate, let to = filterToDate {
-            viewModel.filter(type: filterType, from: from, to: to)
-        } else {
-            viewModel.sync(type: filterType, from: .distantPast, to: .distantFuture, refresh: false)
+        viewModel.filter(type: filterType, from: from, to: to)
+    }
+
+    private func performSync(refresh: Bool) {
+
+        if collectionView.isHidden == true {
+            emptyView.setup(imageSystemName: "arrow.up.arrow.down", title: Strings.FavEmptySyncingTitle, description: "", ellipsis: true)
+        } else if !isRefreshing() {
+            showActivityIndicator()
         }
+
+        viewModel.sync(type: filterType, from: .distantPast, to: .distantFuture, refresh: refresh)
     }
 
     private func openViewer(indexPath: IndexPath) {
@@ -305,9 +331,9 @@ class FavoritesController: CollectionController {
 
     private func displayResults() {
         if hasFilter() {
-            displayResults(emptyViewTitle: Strings.FavEmptyFilterTitle, emptyViewDescription: Strings.FavEmptyFilterDescription)
+            displayResults(imageSystemName: "star.fill", emptyViewTitle: Strings.FavEmptyFilterTitle, emptyViewDescription: Strings.FavEmptyFilterDescription)
         } else {
-            displayResults(emptyViewTitle: Strings.FavEmptyTitle, emptyViewDescription: Strings.FavEmptyDescription)
+            displayResults(imageSystemName: "star.fill", emptyViewTitle: Strings.FavEmptyTitle, emptyViewDescription: Strings.FavEmptyDescription)
         }
     }
 
@@ -342,10 +368,11 @@ extension FavoritesController: CollectionDelegate {
     }
 
     func refresh() {
+
         if let fromDate = filterFromDate, let toDate = filterToDate {
-            viewModel.filter(type: filterType, from: fromDate, to: toDate)
+            performFilter(from: fromDate, to: toDate)
         } else {
-            viewModel.sync(type: filterType, from: .distantPast, to: .distantFuture, refresh: true)
+            performSync(refresh: true)
         }
     }
 
@@ -397,12 +424,6 @@ extension FavoritesController: FavoritesDelegate {
         }
     }
 
-    func fetching() {
-        if !isRefreshing() {
-            showActivityIndicator()
-        }
-    }
-
     func fetchResultReceived(resultItemCount: Int?) {
 
         if resultItemCount == nil {
@@ -448,10 +469,6 @@ extension FavoritesController: Filterable {
 
     func filter(from: Date, to: Date) {
 
-        if emptyView.isHidden == false {
-            emptyView.hide() //looks better when searching again
-        }
-
         viewModel.dismissFilter()
 
         if to < from {
@@ -463,7 +480,8 @@ extension FavoritesController: Filterable {
 
             initTitle(allowEdit: true, allowSelect: true, layoutType: viewModel.getLayoutType())
 
-            viewModel.filter(type: filterType, from: from, to: to)
+            collectionView.isHidden = true
+            performFilter(from: from, to: to)
         }
     }
 
@@ -471,15 +489,14 @@ extension FavoritesController: Filterable {
 
         viewModel.dismissFilter()
 
-        hideEmptyView()
-
         filterToDate = nil
         filterFromDate = nil
 
         initTitle(allowEdit: true, allowSelect: true, layoutType: viewModel.getLayoutType())
         setTitle("")
 
-        refresh()
+        collectionView.isHidden = true
+        performSync(refresh: true)
 
         viewModel.resetDataSource()
     }

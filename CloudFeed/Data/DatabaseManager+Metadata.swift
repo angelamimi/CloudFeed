@@ -650,7 +650,7 @@ extension DatabaseManager {
         //fetch local favorites
         if let favorites = try? modelContext.fetch(fetchDescriptor) {
 
-            if metadatas.count == 0 && favorites.count > 0 {
+            if metadatas.count == 0 && favorites.count == 0 {
                 //nothing to do
                 return
             }
@@ -661,6 +661,8 @@ extension DatabaseManager {
                     localMetadata.favorite = false
                     modelContext.insert(localMetadata)
                 }
+
+                try? modelContext.save()
                 return
             }
 
@@ -669,6 +671,8 @@ extension DatabaseManager {
                 for metadata in metadatas {
                     modelContext.insert(MetadataModel(dto: metadata))
                 }
+
+                try? modelContext.save()
                 return
             }
 

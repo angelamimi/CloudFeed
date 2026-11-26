@@ -2268,6 +2268,28 @@
         }
       }
     },
+    "Fav.Empty.Filtering.Title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Filtering favorites"
+          }
+        }
+      }
+    },
+    "Fav.Empty.Syncing.Title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Syncing favorites"
+          }
+        }
+      }
+    },
     "Fav.Empty.Title" : {
       "localizations" : {
         "en" : {
@@ -2530,6 +2552,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "None found"
+          }
+        }
+      }
+    },
+    "Media.Empty.Filtering.Title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Filtering media"
+          }
+        }
+      }
+    },
+    "Media.Empty.Syncing.Title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Syncing media"
           }
         }
       }

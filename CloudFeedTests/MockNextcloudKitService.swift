@@ -73,11 +73,11 @@ final class MockNextcloudKitService: NextcloudKitServiceProtocol {
     }
 
     func search(account: String, userId: String, urlBase: String, mediaPath: String, fromDate: Date, toDate: Date,
-                update: @escaping @concurrent @Sendable ([CloudFeed.Metadata], Date?, Date?, Date?, Date?) async -> Void,
-                finish: @escaping @concurrent @Sendable (Bool) async -> Void) async {
-
+                update: @concurrent @Sendable @escaping (_ metadatas: [Metadata], _ syncFromDate: Date?, _ syncToDate: Date?, _ fromDate: Date?, _ toDate: Date?) async -> Void,
+                search: @concurrent @Sendable @escaping () async -> Void) async -> (error: Bool, count: Int) {
+        return (error: false, count: 0)
     }
-    
+
     func setFavorite(fileName: String, favorite: Bool, account: String) async -> Bool {
         return true
     }

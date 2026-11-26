@@ -137,6 +137,7 @@ class SettingsController: UIViewController {
 
         if mode == .all {
             navigationController?.navigationBar.prefersLargeTitles = true
+            navigationController?.navigationBar.sizeToFit()
         }
 
         navigationController?.navigationBar.preservesSuperviewLayoutMargins = true
@@ -336,7 +337,7 @@ extension SettingsController: UITableViewDelegate, UITableViewDataSource {
                 viewModel.showRemovePasscode()
             }
         case .information:
-            if indexPath.section == 0 && indexPath.item == 0 {
+            if indexPath.section == 0 && indexPath.item == 0 {         
                 acknowledgements()
             }
         case .data:
@@ -514,7 +515,10 @@ extension SettingsController: UITableViewDelegate, UITableViewDataSource {
         guard let cell = tableView.dequeueReusableCell(withIdentifier: "ProfileCell", for: indexPath) as? ProfileCell else { return UITableViewCell() }
 
         cell.updateProfileImage(profileImage)
-        cell.updateProfile(profileEmail, fullName: profileName)
+
+        if !profileEmail.isEmpty || !profileName.isEmpty {
+            cell.updateProfile(profileEmail, fullName: profileName)
+        }
 
         cell.accessoryType = .disclosureIndicator
 

@@ -28,12 +28,12 @@ import UIKit
 protocol MediaDelegate: AnyObject {
     func dataSourceUpdated()
     func favoriteUpdated(error: Bool)
-    func searching()
     func searchResultReceived(resultItemCount: Int?, retry: Bool)
     func selectCellUpdated(cell: CollectionViewCell, indexPath: IndexPath)
     func videoSelected()
     func videoPlay(indexPath: IndexPath)
-    func syncComplete()
+    func syncing()
+    func syncComplete(count: Int)
     func liveLoadComplete(videoMetadata: Metadata, indexPath: IndexPath)
     func liveLoadError(metadata: Metadata)
     func loadVideoFromUrl(metadata: Metadata, url: URL?)
@@ -86,7 +86,7 @@ final class MediaViewModel {
 
         var snapshot = dataSource.snapshot()
         snapshot.appendSections([0])
-        dataSource.applySnapshotUsingReloadData(snapshot)
+        applyReload(snapshot: snapshot)
     }
 
     func initDataSource(tableView: UITableView) {
@@ -98,7 +98,7 @@ final class MediaViewModel {
 
         var snapshot = tableDataSource.snapshot()
         snapshot.appendSections([0])
-        tableDataSource.applySnapshotUsingReloadData(snapshot)
+        applyReload(snapshot: snapshot)
     }
 
     func cancel(indexPaths: [IndexPath]) {
@@ -142,32 +142,22 @@ final class MediaViewModel {
         }
     }
 
-    func resetDataSource() {
+    func resetDataSource(completion: (@Sendable () -> Void)? = nil) {
 
         metadatas.removeAll()
 
-        if dataSource != nil {
-            dataSourceQueue.async { [weak self] in
-                DispatchQueue.main.async { [weak self] in
-                    if var snapshot = self?.dataSource.snapshot() {
-                        snapshot.deleteAllItems()
-                        snapshot.appendSections([0])
-                        self?.dataSource.applySnapshotUsingReloadData(snapshot)
-                    }
-                }
-            }
+        var currentSnapshot: NSDiffableDataSourceSnapshot<Int, Metadata.ID>?
+
+        if tableMode == false && dataSource != nil {
+            currentSnapshot = dataSource.snapshot()
+        } else if tableMode == true && tableDataSource != nil {
+            currentSnapshot = tableDataSource.snapshot()
         }
 
-        if tableDataSource != nil {
-            dataSourceQueue.async { [weak self] in
-                DispatchQueue.main.async { [weak self] in
-                    if var snapshot = self?.tableDataSource.snapshot() {
-                        snapshot.deleteAllItems()
-                        snapshot.appendSections([0])
-                        self?.tableDataSource.applySnapshotUsingReloadData(snapshot)
-                    }
-                }
-            }
+        if var snapshot = currentSnapshot {
+            snapshot.deleteAllItems()
+            snapshot.appendSections([0])
+            applyReload(snapshot: snapshot, completion: completion)
         }
     }
 
@@ -321,36 +311,14 @@ final class MediaViewModel {
         dataService.store.setMediaColumnCount(columnCount)
     }
 
-    func reload(reconfigure: Bool = true) {
+    func reload() {
 
-        if tableMode == false, var snapshot = dataSource?.snapshot() {
+        if var snapshot = tableMode ? tableDataSource?.snapshot() : dataSource?.snapshot(),
+           snapshot.numberOfSections > 0 {
 
-            guard snapshot.numberOfSections > 0 else { return }
+            snapshot.reconfigureItems(snapshot.itemIdentifiers(inSection: 0))
 
-            if reconfigure {
-                snapshot.reconfigureItems(snapshot.itemIdentifiers(inSection: 0))
-            } else {
-                snapshot.reloadItems(snapshot.itemIdentifiers(inSection: 0))
-            }
-
-            applyGrid(snapshot: snapshot, animate: false, notify: false)
-        }
-
-        if tableMode == true, var snapshot = tableDataSource?.snapshot() {
-
-            guard snapshot.numberOfSections > 0 else { return }
-
-            if reconfigure {
-                snapshot.reconfigureItems(snapshot.itemIdentifiers(inSection: 0))
-            } else {
-                snapshot.reloadItems(snapshot.itemIdentifiers(inSection: 0))
-            }
-
-            if reconfigure {
-                applyTable(snapshot: snapshot, animate: true, notify: false)
-            } else {
-                applyTable(snapshot: snapshot, animate: false, notify: false)
-            }
+            apply(snapshot: snapshot, animate: false)
         }
     }
 
@@ -413,15 +381,17 @@ final class MediaViewModel {
             await self?.syncDatasource(type: type, fromDate: fromDate, toDate: toDate, user: user, server: server)
         }
 
-        let finish: @concurrent @Sendable (_ error: Bool) async -> Void = { [weak self] error in
-            await self?.handleSyncMediaFinished(error: error)
+        let search: @concurrent @Sendable () async -> Void = { [weak self] in
+            await MainActor.run { [weak self] in
+                self?.delegate.syncing()
+            }
         }
 
-        await MainActor.run { [weak self] in
-            self?.delegate.searching()
-        }
+        let result = await dataService.syncMedia(currentUserAccount: user, currentServer: server, fromDate: fromDate, toDate: toDate, update: update, search: search)
 
-        await dataService.syncMedia(currentUserAccount: user, currentServer: server, fromDate: fromDate, toDate: toDate, update: update, finish: finish)
+        if !Task.isCancelled {
+            await handleSyncMediaFinished(error: result.error, count: result.count)
+        }
     }
 
     @concurrent private func syncDatasource(type: Global.FilterType, fromDate: Date, toDate: Date, user: UserAccount, server: Server) async {
@@ -446,7 +416,7 @@ final class MediaViewModel {
         }
     }
 
-    nonisolated private func handleSyncMediaFinished(error: Bool) async {
+    nonisolated private func handleSyncMediaFinished(error: Bool, count: Int) async {
 
         await MainActor.run { [weak self] in
 
@@ -457,7 +427,15 @@ final class MediaViewModel {
                 self?.delegate.searchResultReceived(resultItemCount: nil, retry: false)
                 self?.coordinator.showLoadFailedError(retry: retry)
             } else {
-                self?.delegate.syncComplete()
+                if count == 0 {
+                    self?.resetDataSource(completion: { [weak self] in
+                        Task { @MainActor [weak self] in
+                            self?.delegate.syncComplete(count: count)
+                        }
+                    })
+                } else {
+                    self?.delegate.syncComplete(count: count)
+                }
             }
         }
     }
@@ -469,7 +447,7 @@ final class MediaViewModel {
             var snapshot = dataSource.snapshot()
 
             snapshot.reconfigureItems(items)
-            applyGrid(snapshot: snapshot, animate: false, notify: false)
+            apply(snapshot: snapshot, animate: false)
         }
 
         if tableMode == true && tableDataSource != nil {
@@ -481,7 +459,7 @@ final class MediaViewModel {
             } else {
                 snapshot.reconfigureItems(items)
             }
-            applyTable(snapshot: snapshot, animate: false, notify: false)
+            apply(snapshot: snapshot, animate: false)
         }
     }
 
@@ -509,17 +487,18 @@ final class MediaViewModel {
 
                 self?.metadatas[metadata.id]?.favorite = result.favorite
 
-                if self?.tableMode == false, var snapshot = self?.dataSource.snapshot() {
-                    snapshot.reconfigureItems([metadata.id])
+                var currentSnapshot: NSDiffableDataSourceSnapshot<Int, Metadata.ID>?
 
-                    self?.applyGrid(snapshot: snapshot, animate: false, notify: false)
-                    self?.delegate.favoriteUpdated(error: false)
+                if self?.tableMode == false && self?.dataSource != nil {
+                    currentSnapshot = self?.dataSource.snapshot()
+                } else if self?.tableMode == true && self?.tableDataSource != nil {
+                    currentSnapshot = self?.tableDataSource.snapshot()
                 }
 
-                if self?.tableMode == true, var snapshot = self?.tableDataSource.snapshot() {
+                if var snapshot = currentSnapshot {
                     snapshot.reconfigureItems([metadata.id])
 
-                    self?.applyTable(snapshot: snapshot, animate: false, notify: false)
+                    self?.apply(snapshot: snapshot, animate: false)
                     self?.delegate.favoriteUpdated(error: false)
                 }
             } else {
@@ -690,79 +669,51 @@ final class MediaViewModel {
 
     private func applyReload(snapshot: NSDiffableDataSourceSnapshot<Int, Metadata.ID>, notify: Bool) {
 
-        if tableMode && tableDataSource != nil {
-            reloadTable(snapshot: snapshot, notify: notify)
-        } else if tableMode == false && dataSource != nil {
-            reloadGrid(snapshot: snapshot, notify: notify)
-        }
-    }
-
-    private func reloadTable(snapshot: NSDiffableDataSourceSnapshot<Int, Metadata.ID>, notify: Bool) {
-
-        dataSourceQueue.async { [weak self] in
-            DispatchQueue.main.async { [weak self] in
-                if notify {
-                    self?.tableDataSource.applySnapshotUsingReloadData(snapshot, completion: { [weak self] in
-                        self?.delegate.dataSourceUpdated()
-                    })
-                } else {
-                    self?.tableDataSource.applySnapshotUsingReloadData(snapshot)
+        if notify {
+            applyReload(snapshot: snapshot, completion: { [weak self] in
+                Task { @MainActor [weak self] in
+                    self?.delegate.dataSourceUpdated()
                 }
-            }
-        }
-    }
-
-    private func reloadGrid(snapshot: NSDiffableDataSourceSnapshot<Int, Metadata.ID>, notify: Bool) {
-
-        dataSourceQueue.async { [weak self] in
-            DispatchQueue.main.async { [weak self] in
-                if notify {
-                    self?.dataSource.applySnapshotUsingReloadData(snapshot, completion: { [weak self] in
-                        self?.delegate.dataSourceUpdated()
-                    })
-                } else {
-                    self?.dataSource.applySnapshotUsingReloadData(snapshot)
-                }
-            }
-        }
-    }
-
-    private func applyTable(snapshot: NSDiffableDataSourceSnapshot<Int, Metadata.ID>, animate: Bool, notify: Bool) {
-
-        dataSourceQueue.async { [weak self] in
-            DispatchQueue.main.async { [weak self] in
-                if notify {
-                    self?.tableDataSource.apply(snapshot, animatingDifferences: animate, completion: { [weak self] in
-                        self?.delegate.dataSourceUpdated()
-                    })
-                } else {
-                    self?.tableDataSource.apply(snapshot, animatingDifferences: animate)
-                }
-            }
-        }
-    }
-
-    private func applyGrid(snapshot: NSDiffableDataSourceSnapshot<Int, Metadata.ID>, animate: Bool, notify: Bool) {
-
-        dataSourceQueue.async { [weak self] in
-            DispatchQueue.main.async { [weak self] in
-                if notify {
-                    self?.dataSource.apply(snapshot, animatingDifferences: animate, completion: { [weak self] in
-                        self?.delegate.dataSourceUpdated()
-                    })
-                } else {
-                    self?.dataSource.apply(snapshot, animatingDifferences: animate)
-                }
-            }
+            })
+        } else {
+            applyReload(snapshot: snapshot)
         }
     }
 
     private func apply(snapshot: NSDiffableDataSourceSnapshot<Int, Metadata.ID>, animate: Bool, notify: Bool) {
 
-        if tableMode && tableDataSource != nil {
-            applyTable(snapshot: snapshot, animate: animate, notify: notify)
-        } else if tableMode == false && dataSource != nil {
-            applyGrid(snapshot: snapshot, animate: animate, notify: notify)
+        if notify {
+            apply(snapshot: snapshot, animate: animate, completion: { [weak self] in
+                Task { @MainActor [weak self] in
+                    self?.delegate.dataSourceUpdated()
+                }
+            })
+        } else {
+            apply(snapshot: snapshot, animate: animate)
+        }
+    }
+
+    private func apply(snapshot: NSDiffableDataSourceSnapshot<Int, Metadata.ID>, animate: Bool, completion: (@Sendable () -> Void)? = nil) {
+        dataSourceQueue.async { [weak self] in
+            DispatchQueue.main.async { [weak self] in
+                if self?.tableMode == true && self?.tableDataSource != nil {
+                    self?.tableDataSource.apply(snapshot, animatingDifferences: animate, completion: completion)
+                } else if self?.tableMode == false && self?.dataSource != nil {
+                    self?.dataSource.apply(snapshot, animatingDifferences: animate, completion: completion)
+                }
+            }
+        }
+    }
+
+    private func applyReload(snapshot: NSDiffableDataSourceSnapshot<Int, Metadata.ID>, completion: (@Sendable () -> Void)? = nil) {
+        dataSourceQueue.async { [weak self] in
+            DispatchQueue.main.async { [weak self] in
+                if self?.tableMode == true && self?.tableDataSource != nil {
+                    self?.tableDataSource.applySnapshotUsingReloadData(snapshot, completion: completion)
+                } else if self?.tableMode == false && self?.dataSource != nil {
+                    self?.dataSource.applySnapshotUsingReloadData(snapshot, completion: completion)
+                }
+            }
         }
     }
 
@@ -1038,7 +989,7 @@ final class MediaViewModel {
 
     private func handleAvatarDownloaded(_ id: String) {
 
-        var snapshot = tableDataSource.snapshot()
+        guard var snapshot = tableDataSource?.snapshot() else { return }
         let displayed = snapshot.itemIdentifiers(inSection: 0)
 
         if displayed.contains(id), let metadata = metadatas[id] {
@@ -1047,7 +998,7 @@ final class MediaViewModel {
 
             if FileManager.default.fileExists(atPath: path) {
                 snapshot.reconfigureItems([metadata.id])
-                applyTable(snapshot: snapshot, animate: false, notify: false)
+                apply(snapshot: snapshot, animate: false)
             }
         }
     }
@@ -1070,7 +1021,7 @@ final class MediaViewModel {
                     snapshot.reconfigureItems([metadata.id])
                 }
 
-                applyTable(snapshot: snapshot, animate: false, notify: false)
+                apply(snapshot: snapshot, animate: false, notify: false)
             }
         } else if tableMode == false && dataSource != nil {
 
@@ -1083,12 +1034,12 @@ final class MediaViewModel {
 
                 if FileManager.default.fileExists(atPath: path) {
                     snapshot.reconfigureItems([metadata.id])
-                    applyGrid(snapshot: snapshot, animate: false, notify: false)
                 } else {
                     systemIconIds.append(metadata.id)
                     snapshot.reconfigureItems([metadata.id])
-                    applyGrid(snapshot: snapshot, animate: false, notify: false)
                 }
+
+                apply(snapshot: snapshot, animate: false, notify: false)
             }
         }
     }

@@ -29,6 +29,11 @@ class EmptyView: UIView {
     @IBOutlet weak var titleLabel: UILabel!
     @IBOutlet weak var descriptionLabel: UILabel!
     @IBOutlet weak var emptyImage: UIImageView!
+    @IBOutlet weak var ellipsisImage: UIImageView!
+
+    private var animator: UIViewPropertyAnimator?
+    private var displayAnimator: UIViewPropertyAnimator?
+    private var setupAnimator: UIViewPropertyAnimator?
 
     private static let logger = Logger(
         subsystem: Bundle.main.bundleIdentifier!,
@@ -38,42 +43,96 @@ class EmptyView: UIView {
     override init(frame: CGRect) {
         super.init(frame: frame)
         initView()
+        initElements()
     }
 
     required init?(coder: NSCoder) {
         super.init(coder: coder)
         initView()
-    }
-
-    func display(image: UIImage?, title: String, description: String) {
-        emptyImage.image = image
-        titleLabel.text = title
-        descriptionLabel.text = description
+        initElements()
     }
 
     func hide(animate: Bool = true) {
         setVisibility(isHidden: true, animate: animate)
     }
 
-    func show() {
-        setVisibility(isHidden: false, animate: true)
+    func setup(imageSystemName: String, title: String, description: String, ellipsis: Bool) {
+
+        let configuration = UIImage.SymbolConfiguration(pointSize: 48)
+        let image = UIImage(systemName: imageSystemName, withConfiguration: configuration)
+
+        if setupAnimator?.isRunning == true {
+            setupAnimator?.stopAnimation(true)
+            setupAnimator?.finishAnimation(at: .current)
+        }
+
+        setupAnimator?.addAnimations({ [weak self] in
+            self?.alpha = 0
+        })
+
+        setupAnimator?.addCompletion({ [weak self] _ in
+            self?.update(image: image, title: title, description: description, ellipsis: ellipsis)
+            self?.display()
+        })
+
+        setupAnimator?.startAnimation()
     }
 
-    func updateText(title: String, description: String) {
+    private func update(image: UIImage?, title: String, description: String, ellipsis: Bool) {
+        emptyImage.image = image
         titleLabel.text = title
         descriptionLabel.text = description
+        descriptionLabel.isHidden = description.isEmpty
+        ellipsisImage.isHidden = !ellipsis
+    }
+
+    private func display() {
+
+        guard alpha == 0 else { return }
+
+        isHidden = false
+
+        if animator?.isRunning == true {
+            animator?.stopAnimation(true)
+            animator?.finishAnimation(at: .current)
+        }
+
+        if displayAnimator?.isRunning == true {
+            displayAnimator?.stopAnimation(true)
+            displayAnimator?.finishAnimation(at: .current)
+        }
+
+        displayAnimator?.addAnimations({ [weak self] in
+            self?.alpha = 1
+        })
+
+        displayAnimator?.startAnimation()
     }
 
     private func setVisibility(isHidden: Bool, animate: Bool) {
+
+        if displayAnimator?.isRunning == true {
+            displayAnimator?.stopAnimation(true)
+            displayAnimator?.finishAnimation(at: .current)
+        }
+
         if animate {
-            if isHidden == false {
-                self.isHidden = isHidden
+            self.isHidden = isHidden
+
+            if animator?.isRunning == true {
+                animator?.stopAnimation(true)
+                animator?.finishAnimation(at: .current)
             }
-            UIView.animate(withDuration: 0.4, animations: { [weak self] in
+
+            animator?.addAnimations({ [weak self] in
                 self?.alpha = isHidden ? 0 : 1
-            }, completion: { [weak self] _ in
+            })
+
+            animator?.addCompletion({ [weak self] _ in
                 self?.isHidden = isHidden
             })
+
+            animator?.startAnimation()
         } else {
             self.isHidden = isHidden
             alpha = isHidden ? 0 : 1
@@ -89,6 +148,23 @@ class EmptyView: UIView {
         alpha = 0
 
         addSubview(view)
+    }
+
+    private func initElements() {
+
+        animator = UIViewPropertyAnimator(duration: 0.4, curve: .linear)
+        animator?.isInterruptible = true
+
+        displayAnimator = UIViewPropertyAnimator(duration: 0.4, curve: .linear)
+        displayAnimator?.isInterruptible = true
+
+        setupAnimator = UIViewPropertyAnimator(duration: 0.4, curve: .linear)
+        setupAnimator?.isInterruptible = true
+
+        let configuration = UIImage.SymbolConfiguration(pointSize: 50)
+        let image = UIImage(systemName: "ellipsis", withConfiguration: configuration)
+        ellipsisImage.image = image
+        ellipsisImage.addSymbolEffect(.variableColor.cumulative.dimInactiveLayers)
     }
 
     private func loadViewFromNib() -> UIView {

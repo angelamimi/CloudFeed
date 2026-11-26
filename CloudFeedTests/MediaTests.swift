@@ -208,7 +208,7 @@ final class MockFavoritesDelegate: FavoritesDelegate {
 }
 
 final class MockMediaDelegate: MediaDelegate {
-    
+
     let onSearchResultReceived: ((Int) -> Void)
 
     init(onSearchResultReceived: @escaping ((Int) -> Void)) {
@@ -217,7 +217,6 @@ final class MockMediaDelegate: MediaDelegate {
 
     func dataSourceUpdated() {}
     func favoriteUpdated(error: Bool) {}
-    func searching() {}
     func shareComplete() {}
     func progressUpdated(_ progress: Double) {}
     func selectCellUpdated(cell: CloudFeed.CollectionViewCell, indexPath: IndexPath) {}
@@ -227,6 +226,9 @@ final class MockMediaDelegate: MediaDelegate {
     func syncComplete() {}
     func liveLoadComplete(videoMetadata: CloudFeed.Metadata, indexPath: IndexPath) {}
     func loadVideoFromUrl(metadata: CloudFeed.Metadata, url: URL?) {}
+    func syncing() {}
+    func syncComplete(count: Int) {}
+    func liveLoadError(metadata: CloudFeed.Metadata) {}
 
     func searchResultReceived(resultItemCount: Int?, retry: Bool) {
         onSearchResultReceived(resultItemCount ?? -1)

@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<document type="com.apple.InterfaceBuilder3.CocoaTouch.Storyboard.XIB" version="3.0" toolsVersion="25098" targetRuntime="iOS.CocoaTouch" propertyAccessControl="none" useAutolayout="YES" useTraitCollections="YES" useSafeAreas="YES" colorMatched="YES" initialViewController="IDo-ia-P4t">
+<document type="com.apple.InterfaceBuilder3.CocoaTouch.Storyboard.XIB" version="3.0" toolsVersion="25408" targetRuntime="iOS.CocoaTouch" propertyAccessControl="none" useAutolayout="YES" useTraitCollections="YES" useSafeAreas="YES" colorMatched="YES" initialViewController="IDo-ia-P4t">
     <device id="retina6_12" orientation="portrait" appearance="light"/>
     <dependencies>
-        <plugIn identifier="com.apple.InterfaceBuilder.IBCocoaTouchPlugin" version="25073"/>
+        <plugIn identifier="com.apple.InterfaceBuilder.IBCocoaTouchPlugin" version="25407"/>
         <capability name="Safe area layout guides" minToolsVersion="9.0"/>
         <capability name="System colors in document resources" minToolsVersion="11.0"/>
         <capability name="collection view cell content view" minToolsVersion="11.0"/>
@@ -18,7 +18,7 @@
                         <autoresizingMask key="autoresizingMask" widthSizable="YES" heightSizable="YES"/>
                         <subviews>
                             <view contentMode="scaleToFill" translatesAutoresizingMaskIntoConstraints="NO" id="5ls-AF-slB" userLabel="Empty View" customClass="EmptyView" customModule="CloudFeed" customModuleProvider="target">
-                                <rect key="frame" x="0.0" y="172" width="393" height="612"/>
+                                <rect key="frame" x="0.0" y="0.0" width="393" height="852"/>
                                 <viewLayoutGuide key="safeArea" id="e0R-in-U75"/>
                                 <color key="backgroundColor" systemColor="systemBackgroundColor"/>
                             </view>
@@ -55,12 +55,12 @@
                         <color key="backgroundColor" systemColor="systemBackgroundColor"/>
                         <constraints>
                             <constraint firstItem="eij-9e-ewa" firstAttribute="leading" secondItem="lJf-TF-9FZ" secondAttribute="leading" id="4mF-fW-cJC"/>
-                            <constraint firstItem="5ls-AF-slB" firstAttribute="top" secondItem="lJf-TF-9FZ" secondAttribute="top" id="BJE-Jg-cBh"/>
+                            <constraint firstItem="5ls-AF-slB" firstAttribute="top" secondItem="uE1-0J-IbB" secondAttribute="top" id="BJE-Jg-cBh"/>
                             <constraint firstItem="eij-9e-ewa" firstAttribute="top" secondItem="uE1-0J-IbB" secondAttribute="top" id="BjK-Mt-TBA"/>
                             <constraint firstItem="J2a-Pd-Ybs" firstAttribute="bottom" secondItem="uE1-0J-IbB" secondAttribute="bottom" id="FLe-zc-NsL"/>
                             <constraint firstItem="5ls-AF-slB" firstAttribute="leading" secondItem="lJf-TF-9FZ" secondAttribute="leading" id="HXq-B9-Qbp"/>
                             <constraint firstItem="J2a-Pd-Ybs" firstAttribute="top" secondItem="uE1-0J-IbB" secondAttribute="top" id="HzS-B3-Lnz"/>
-                            <constraint firstItem="lJf-TF-9FZ" firstAttribute="bottom" secondItem="5ls-AF-slB" secondAttribute="bottom" id="IJq-V7-9zj"/>
+                            <constraint firstItem="5ls-AF-slB" firstAttribute="bottom" secondItem="uE1-0J-IbB" secondAttribute="bottom" id="IJq-V7-9zj"/>
                             <constraint firstItem="J2a-Pd-Ybs" firstAttribute="leading" secondItem="lJf-TF-9FZ" secondAttribute="leading" id="MQm-AF-EML"/>
                             <constraint firstItem="lJf-TF-9FZ" firstAttribute="trailing" secondItem="5ls-AF-slB" secondAttribute="trailing" id="MxL-h2-rJL"/>
                             <constraint firstItem="lJf-TF-9FZ" firstAttribute="trailing" secondItem="eij-9e-ewa" secondAttribute="trailing" id="NDh-nz-IYi"/>
@@ -91,7 +91,7 @@
                     <tabBarItem key="tabBarItem" title="Home" image="photo.fill" catalog="system" id="rmv-82-PyM"/>
                     <toolbarItems/>
                     <navigationBar key="navigationBar" contentMode="scaleToFill" id="zZn-Hk-aY9">
-                        <rect key="frame" x="0.0" y="118" width="393" height="54"/>
+                        <rect key="frame" x="0.0" y="59" width="393" height="54"/>
                         <autoresizingMask key="autoresizingMask"/>
                     </navigationBar>
                     <nil name="viewControllers"/>

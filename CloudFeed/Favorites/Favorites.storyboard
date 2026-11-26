@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<document type="com.apple.InterfaceBuilder3.CocoaTouch.Storyboard.XIB" version="3.0" toolsVersion="24765" targetRuntime="iOS.CocoaTouch" propertyAccessControl="none" useAutolayout="YES" useTraitCollections="YES" useSafeAreas="YES" colorMatched="YES" initialViewController="fcr-Np-qj8">
+<document type="com.apple.InterfaceBuilder3.CocoaTouch.Storyboard.XIB" version="3.0" toolsVersion="25408" targetRuntime="iOS.CocoaTouch" propertyAccessControl="none" useAutolayout="YES" useTraitCollections="YES" useSafeAreas="YES" colorMatched="YES" initialViewController="fcr-Np-qj8">
     <device id="retina6_12" orientation="portrait" appearance="light"/>
     <dependencies>
-        <plugIn identifier="com.apple.InterfaceBuilder.IBCocoaTouchPlugin" version="24743"/>
+        <plugIn identifier="com.apple.InterfaceBuilder.IBCocoaTouchPlugin" version="25407"/>
         <capability name="Safe area layout guides" minToolsVersion="9.0"/>
         <capability name="System colors in document resources" minToolsVersion="11.0"/>
         <capability name="documents saved in the Xcode 8 format" minToolsVersion="8.0"/>
@@ -17,7 +17,7 @@
                         <autoresizingMask key="autoresizingMask" widthSizable="YES" heightSizable="YES"/>
                         <subviews>
                             <view contentMode="scaleToFill" translatesAutoresizingMaskIntoConstraints="NO" id="JeB-gU-3iL" customClass="EmptyView" customModule="CloudFeed" customModuleProvider="target">
-                                <rect key="frame" x="0.0" y="172" width="393" height="563"/>
+                                <rect key="frame" x="0.0" y="0.0" width="393" height="852"/>
                                 <viewLayoutGuide key="safeArea" id="Cly-Il-3CM"/>
                                 <color key="backgroundColor" systemColor="systemBackgroundColor"/>
                             </view>
@@ -42,8 +42,8 @@
                             <constraint firstItem="a9G-dO-ziM" firstAttribute="top" secondItem="5EZ-qb-Rvc" secondAttribute="top" id="Ydm-Av-vSM"/>
                             <constraint firstItem="vDu-zF-Fre" firstAttribute="trailing" secondItem="a9G-dO-ziM" secondAttribute="trailing" id="hmH-fm-8bV"/>
                             <constraint firstAttribute="bottom" secondItem="a9G-dO-ziM" secondAttribute="bottom" id="k8M-wy-Iya"/>
-                            <constraint firstItem="JeB-gU-3iL" firstAttribute="top" secondItem="vDu-zF-Fre" secondAttribute="top" id="oQU-Td-6Wf"/>
-                            <constraint firstItem="vDu-zF-Fre" firstAttribute="bottom" secondItem="JeB-gU-3iL" secondAttribute="bottom" id="ui2-0e-fny"/>
+                            <constraint firstItem="JeB-gU-3iL" firstAttribute="top" secondItem="5EZ-qb-Rvc" secondAttribute="top" id="oQU-Td-6Wf"/>
+                            <constraint firstItem="JeB-gU-3iL" firstAttribute="bottom" secondItem="5EZ-qb-Rvc" secondAttribute="bottom" id="ui2-0e-fny"/>
                         </constraints>
                     </view>
                     <tabBarItem key="tabBarItem" title="Favorites" image="star.fill" catalog="system" id="5DK-Da-rQb"/>
@@ -64,7 +64,7 @@
                 <navigationController automaticallyAdjustsScrollViewInsets="NO" id="fcr-Np-qj8" sceneMemberID="viewController">
                     <toolbarItems/>
                     <navigationBar key="navigationBar" contentMode="scaleToFill" id="6b2-dc-D8M">
-                        <rect key="frame" x="0.0" y="118" width="393" height="54"/>
+                        <rect key="frame" x="0.0" y="59" width="393" height="54"/>
                         <autoresizingMask key="autoresizingMask"/>
                     </navigationBar>
                     <nil name="viewControllers"/>
@@ -78,7 +78,7 @@
         </scene>
     </scenes>
     <resources>
-        <image name="star.fill" catalog="system" width="128" height="116"/>
+        <image name="star.fill" catalog="system" width="128" height="120"/>
         <systemColor name="systemBackgroundColor">
             <color white="1" alpha="1" colorSpace="custom" customColorSpace="genericGamma22GrayColorSpace"/>
         </systemColor>

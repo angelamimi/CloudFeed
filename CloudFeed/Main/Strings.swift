@@ -120,6 +120,8 @@ extension Strings {
     public static let MediaEmptyDescription = NSLocalizedString("Media.Empty.Description", comment: "")
     public static let MediaEmptyFilterTitle = NSLocalizedString("Media.Empty.Filter.Title", comment: "")
     public static let MediaEmptyFilterDescription = NSLocalizedString("Media.Empty.Filter.Description", comment: "")
+    public static let MediaEmptyFilteringTitle = NSLocalizedString("Media.Empty.Filtering.Title", comment: "")
+    public static let MediaEmptySyncingTitle = NSLocalizedString("Media.Empty.Syncing.Title", comment: "")
     public static let MediaNavTitle = NSLocalizedString("Media.Nav.Title", comment: "")
     public static let MediaFilter = NSLocalizedString("Media.Filter", comment: "")
     public static let MediaRemoveFilter = NSLocalizedString("Media.RemoveFilter", comment: "")
@@ -140,6 +142,8 @@ extension Strings {
     public static let FavEmptyDescription = NSLocalizedString("Fav.Empty.Description", comment: "")
     public static let FavEmptyFilterTitle = NSLocalizedString("Fav.Empty.Filter.Title", comment: "")
     public static let FavEmptyFilterDescription = NSLocalizedString("Fav.Empty.Filter.Description", comment: "")
+    public static let FavEmptyFilteringTitle = NSLocalizedString("Fav.Empty.Filtering.Title", comment: "")
+    public static let FavEmptySyncingTitle = NSLocalizedString("Fav.Empty.Syncing.Title", comment: "")
     public static let FavNavTitle = NSLocalizedString("Fav.Nav.Title", comment: "")
 
     //Title Bar

@@ -48,7 +48,6 @@ class MediaController: CollectionController {
         initView()
 
         initTitle(allowEdit: false, allowSelect: tableMode == false, layoutType: viewModel.getLayoutType())
-        initEmptyView(imageSystemName: "photo", title: Strings.MediaEmptyTitle, description: Strings.MediaEmptyDescription)
 
         navigationItem.largeTitleDisplayMode = .always
     }
@@ -105,6 +104,8 @@ class MediaController: CollectionController {
 
     public func reload() {
         clear()
+        collectionView.isHidden = true
+        tableView.isHidden = true
         syncMedia()
     }
 
@@ -120,8 +121,11 @@ class MediaController: CollectionController {
             viewModel?.resetDataSource()
         } else {
             scrollToTop(false)
-            viewModel?.resetDataSource()
-            setTitle("")
+            viewModel?.resetDataSource(completion: { [weak self] in
+                Task { @MainActor [weak self] in
+                    self?.setTitle("")
+                }
+            })
         }
     }
 
@@ -383,9 +387,16 @@ class MediaController: CollectionController {
     }
 
     private func syncMedia() {
+        performSync()
+    }
 
-        if tableView?.isHidden == true && collectionView?.isHidden == true && emptyView.isHidden == false {
-            emptyView.hide(animate: false) //hiding empty view during sync looks better
+    private func performSync() {
+
+        if collectionView.isHidden && tableView.isHidden {
+            hideActivityIndicator()
+            emptyView.setup(imageSystemName: "arrow.up.arrow.down", title: Strings.MediaEmptySyncingTitle, description: "", ellipsis: true)
+        } else if !isRefreshing() {
+            showActivityIndicator()
         }
 
         if let from = filterFromDate, let to = filterToDate {
@@ -393,6 +404,19 @@ class MediaController: CollectionController {
         } else {
             viewModel.sync(type: filterType, fromDate: .distantPast, toDate: .distantFuture)
         }
+    }
+
+    private func performFilter(from: Date, to: Date) {
+
+        if collectionView.isHidden && tableView.isHidden {
+            let formatter = DateIntervalFormatter()
+            formatter.dateStyle = .short
+            formatter.timeStyle = .none
+            let description = formatter.string(from: from, to: to)
+            emptyView.setup(imageSystemName: "line.3.horizontal.decrease", title: Strings.MediaEmptyFilteringTitle, description: description, ellipsis: true)
+        }
+
+        viewModel.filter(type: filterType, fromDate: from, toDate: to)
     }
 
     private func openViewer(indexPath: IndexPath) {
@@ -441,9 +465,9 @@ class MediaController: CollectionController {
 
     private func displayResults() {
         if hasFilter() {
-            displayResults(emptyViewTitle: Strings.MediaEmptyFilterTitle, emptyViewDescription: Strings.MediaEmptyFilterDescription)
+            displayResults(imageSystemName: "photo", emptyViewTitle: Strings.MediaEmptyFilterTitle, emptyViewDescription: Strings.MediaEmptyFilterDescription)
         } else {
-            displayResults(emptyViewTitle: Strings.MediaEmptyTitle, emptyViewDescription: Strings.MediaEmptyDescription)
+            displayResults(imageSystemName: "photo", emptyViewTitle: Strings.MediaEmptyTitle, emptyViewDescription: Strings.MediaEmptyDescription)
         }
     }
 
@@ -501,9 +525,9 @@ extension MediaController: CollectionDelegate {
 
     func refresh() {
         if let fromDate = filterFromDate, let toDate = filterToDate {
-            viewModel.filter(type: filterType, fromDate: fromDate, toDate: toDate)
+            performFilter(from: fromDate, to: toDate)
         } else {
-            viewModel.sync(type: filterType, fromDate: .distantPast, toDate: .distantFuture)
+            performSync()
         }
     }
 
@@ -544,10 +568,19 @@ extension MediaController: CollectionDelegate {
 
 extension MediaController: MediaDelegate {
 
-    func syncComplete() {
+    func syncing() {
+        if isRefreshing() {
+            hideActivityIndicator()
+        } else {
+            showActivityIndicator()
+        }
+    }
+
+    func syncComplete(count: Int) {
+
         hideActivityIndicator()
 
-        if hasResults() == false {
+        if count == 0 {
             displayResults()
         }
     }
@@ -567,12 +600,6 @@ extension MediaController: MediaDelegate {
         hideActivityIndicator()
     }
 
-    func searching() {
-        if !isRefreshing() {
-            showActivityIndicator()
-        }
-    }
-
     func searchResultReceived(resultItemCount: Int?, retry: Bool) {
 
         if resultItemCount == nil {
@@ -583,7 +610,6 @@ extension MediaController: MediaDelegate {
         }
 
         endRefreshing()
-        hideActivityIndicator()
 
         if let ocId = viewImageOcId {
             viewImageOcId = nil //app launched via selecting image from widget. reset.
@@ -719,10 +745,6 @@ extension MediaController: Filterable {
 
     func filter(from: Date, to: Date) {
 
-        if emptyView.isHidden == false {
-            emptyView.hide() //looks better when searching again
-        }
-
         viewModel.dismissFilter()
 
         if to < from {
@@ -733,7 +755,11 @@ extension MediaController: Filterable {
             filterFromDate = from
 
             clear()
-            viewModel.filter(type: filterType, fromDate: from, toDate: to)
+
+            tableView.isHidden = true
+            collectionView.isHidden = true
+
+            performFilter(from: from, to: to)
 
             initTitle(allowEdit: false, allowSelect: true, layoutType: viewModel.getLayoutType())
         }
@@ -742,8 +768,6 @@ extension MediaController: Filterable {
     func removeFilter() {
 
         viewModel.dismissFilter()
-
-        hideEmptyView()
 
         filterToDate = nil
         filterFromDate = nil
@@ -754,6 +778,9 @@ extension MediaController: Filterable {
         setTitle("")
         viewModel.resetDataSource()
 
-        refresh()
+        tableView.isHidden = true
+        collectionView.isHidden = true
+
+        performSync()
     }
 }

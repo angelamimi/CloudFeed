@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<document type="com.apple.InterfaceBuilder3.CocoaTouch.XIB" version="3.0" toolsVersion="23504" targetRuntime="iOS.CocoaTouch" propertyAccessControl="none" useAutolayout="YES" useTraitCollections="YES" useSafeAreas="YES" colorMatched="YES">
+<document type="com.apple.InterfaceBuilder3.CocoaTouch.XIB" version="3.0" toolsVersion="25408" targetRuntime="iOS.CocoaTouch" propertyAccessControl="none" useAutolayout="YES" useTraitCollections="YES" useSafeAreas="YES" colorMatched="YES">
     <device id="retina6_12" orientation="portrait" appearance="light"/>
     <dependencies>
-        <deployment identifier="iOS"/>
-        <plugIn identifier="com.apple.InterfaceBuilder.IBCocoaTouchPlugin" version="23506"/>
+        <plugIn identifier="com.apple.InterfaceBuilder.IBCocoaTouchPlugin" version="25407"/>
+        <capability name="Image references" minToolsVersion="12.0"/>
         <capability name="Safe area layout guides" minToolsVersion="9.0"/>
         <capability name="System colors in document resources" minToolsVersion="11.0"/>
         <capability name="documents saved in the Xcode 8 format" minToolsVersion="8.0"/>
@@ -12,6 +12,7 @@
         <placeholder placeholderIdentifier="IBFilesOwner" id="-1" userLabel="File's Owner" customClass="EmptyView" customModule="CloudFeed" customModuleProvider="target">
             <connections>
                 <outlet property="descriptionLabel" destination="ycD-9f-Dpb" id="hNL-Ai-Ce0"/>
+                <outlet property="ellipsisImage" destination="YLO-3y-IaO" id="yx9-V3-3fN"/>
                 <outlet property="emptyImage" destination="Zbt-In-a96" id="S6v-2m-xg6"/>
                 <outlet property="titleLabel" destination="kDh-xb-MJf" id="Bhc-DM-xeV"/>
             </connections>
@@ -21,42 +22,60 @@
             <rect key="frame" x="0.0" y="0.0" width="393" height="852"/>
             <autoresizingMask key="autoresizingMask" widthSizable="YES" heightSizable="YES"/>
             <subviews>
-                <imageView clipsSubviews="YES" userInteractionEnabled="NO" contentMode="scaleAspectFit" horizontalHuggingPriority="251" verticalHuggingPriority="251" translatesAutoresizingMaskIntoConstraints="NO" id="Zbt-In-a96" userLabel="Empty Image">
-                    <rect key="frame" x="136.66666666666666" y="288" width="119.99999999999997" height="120"/>
-                    <color key="tintColor" systemColor="tertiaryLabelColor"/>
-                    <constraints>
-                        <constraint firstAttribute="width" constant="120" id="Ft0-ma-mgG"/>
-                        <constraint firstAttribute="height" constant="120" id="hG3-bF-uI2"/>
-                    </constraints>
-                </imageView>
-                <label opaque="NO" userInteractionEnabled="NO" contentMode="left" horizontalHuggingPriority="251" verticalHuggingPriority="251" text="Title" textAlignment="center" lineBreakMode="wordWrap" numberOfLines="0" baselineAdjustment="alignBaselines" adjustsFontForContentSizeCategory="YES" adjustsFontSizeToFit="NO" translatesAutoresizingMaskIntoConstraints="NO" id="kDh-xb-MJf" userLabel="Empty Title">
-                    <rect key="frame" x="179" y="416" width="35" height="20.333333333333314"/>
-                    <fontDescription key="fontDescription" style="UICTFontTextStyleHeadline"/>
-                    <nil key="textColor"/>
-                    <nil key="highlightedColor"/>
-                </label>
-                <label opaque="NO" userInteractionEnabled="NO" contentMode="left" horizontalHuggingPriority="251" verticalHuggingPriority="251" text="Description" textAlignment="center" lineBreakMode="wordWrap" numberOfLines="0" baselineAdjustment="alignBaselines" adjustsFontForContentSizeCategory="YES" adjustsFontSizeToFit="NO" translatesAutoresizingMaskIntoConstraints="NO" id="ycD-9f-Dpb" userLabel="Empty Description">
-                    <rect key="frame" x="30" y="444.33333333333331" width="333" height="20.333333333333314"/>
-                    <fontDescription key="fontDescription" style="UICTFontTextStyleBody"/>
-                    <color key="textColor" systemColor="secondaryLabelColor"/>
-                    <nil key="highlightedColor"/>
-                </label>
+                <stackView opaque="NO" contentMode="scaleToFill" axis="vertical" distribution="equalSpacing" alignment="center" spacing="8" translatesAutoresizingMaskIntoConstraints="NO" id="1BE-ar-v9d">
+                    <rect key="frame" x="16" y="323.66666666666669" width="361" height="205.00000000000006"/>
+                    <subviews>
+                        <imageView clipsSubviews="YES" userInteractionEnabled="NO" contentMode="scaleAspectFit" horizontalHuggingPriority="251" verticalHuggingPriority="251" translatesAutoresizingMaskIntoConstraints="NO" id="Zbt-In-a96" userLabel="Empty Image">
+                            <rect key="frame" x="120.66666666666666" y="0.0" width="120" height="120"/>
+                            <color key="tintColor" systemColor="tertiaryLabelColor"/>
+                            <constraints>
+                                <constraint firstAttribute="width" constant="120" id="Ft0-ma-mgG">
+                                    <variation key="heightClass=compact" constant="60"/>
+                                </constraint>
+                                <constraint firstAttribute="height" constant="120" id="hG3-bF-uI2">
+                                    <variation key="heightClass=compact" constant="60"/>
+                                </constraint>
+                            </constraints>
+                        </imageView>
+                        <label opaque="NO" userInteractionEnabled="NO" contentMode="left" horizontalHuggingPriority="251" verticalHuggingPriority="251" text="Title" textAlignment="center" lineBreakMode="wordWrap" numberOfLines="0" baselineAdjustment="alignBaselines" adjustsFontForContentSizeCategory="YES" adjustsFontSizeToFit="NO" translatesAutoresizingMaskIntoConstraints="NO" id="kDh-xb-MJf" userLabel="Empty Title">
+                            <rect key="frame" x="163" y="127.99999999999999" width="35" height="20.333333333333329"/>
+                            <fontDescription key="fontDescription" style="UICTFontTextStyleHeadline"/>
+                            <nil key="textColor"/>
+                            <nil key="highlightedColor"/>
+                        </label>
+                        <label opaque="NO" userInteractionEnabled="NO" contentMode="left" horizontalHuggingPriority="251" verticalHuggingPriority="251" text="Description" textAlignment="center" lineBreakMode="wordWrap" numberOfLines="0" baselineAdjustment="alignBaselines" adjustsFontForContentSizeCategory="YES" adjustsFontSizeToFit="NO" translatesAutoresizingMaskIntoConstraints="NO" id="ycD-9f-Dpb" userLabel="Empty Description">
+                            <rect key="frame" x="137" y="156.33333333333331" width="87.333333333333314" height="20.333333333333343"/>
+                            <fontDescription key="fontDescription" style="UICTFontTextStyleBody"/>
+                            <color key="textColor" systemColor="secondaryLabelColor"/>
+                            <nil key="highlightedColor"/>
+                        </label>
+                        <imageView clipsSubviews="YES" userInteractionEnabled="NO" contentMode="scaleAspectFit" horizontalHuggingPriority="251" verticalHuggingPriority="251" translatesAutoresizingMaskIntoConstraints="NO" id="YLO-3y-IaO">
+                            <rect key="frame" x="120.66666666666666" y="190.99999999999997" width="120" height="8"/>
+                            <color key="tintColor" systemColor="labelColor"/>
+                            <constraints>
+                                <constraint firstAttribute="width" constant="120" id="43P-yQ-psU"/>
+                            </constraints>
+                            <imageReference key="image" image="ellipsis" catalog="system" symbolScale="large"/>
+                        </imageView>
+                    </subviews>
+                </stackView>
             </subviews>
             <viewLayoutGuide key="safeArea" id="IEd-eY-Uuw"/>
             <color key="backgroundColor" systemColor="systemBackgroundColor"/>
             <constraints>
-                <constraint firstItem="ycD-9f-Dpb" firstAttribute="leading" secondItem="IEd-eY-Uuw" secondAttribute="leading" constant="30" id="5sg-FV-om0"/>
-                <constraint firstItem="IEd-eY-Uuw" firstAttribute="trailing" secondItem="ycD-9f-Dpb" secondAttribute="trailing" constant="30" id="Anh-M6-MWZ"/>
-                <constraint firstItem="kDh-xb-MJf" firstAttribute="centerX" secondItem="c2r-RS-V7k" secondAttribute="centerX" id="Tie-0v-aSe"/>
-                <constraint firstItem="kDh-xb-MJf" firstAttribute="centerY" secondItem="c2r-RS-V7k" secondAttribute="centerY" id="Vsn-Hc-1yf"/>
-                <constraint firstItem="Zbt-In-a96" firstAttribute="centerX" secondItem="IEd-eY-Uuw" secondAttribute="centerX" id="gzj-oK-dgh"/>
-                <constraint firstItem="ycD-9f-Dpb" firstAttribute="top" secondItem="kDh-xb-MJf" secondAttribute="bottom" constant="8" id="o2U-v9-DKg"/>
-                <constraint firstItem="Zbt-In-a96" firstAttribute="bottom" secondItem="kDh-xb-MJf" secondAttribute="top" constant="-8" id="rUp-Co-zX0"/>
+                <constraint firstItem="1BE-ar-v9d" firstAttribute="centerX" secondItem="c2r-RS-V7k" secondAttribute="centerX" priority="999" id="0ak-Es-UC9"/>
+                <constraint firstItem="IEd-eY-Uuw" firstAttribute="trailing" secondItem="1BE-ar-v9d" secondAttribute="trailing" constant="16" id="DgX-nR-tbH"/>
+                <constraint firstItem="1BE-ar-v9d" firstAttribute="leading" secondItem="IEd-eY-Uuw" secondAttribute="leading" constant="16" id="RNr-rC-1Uy"/>
+                <constraint firstItem="1BE-ar-v9d" firstAttribute="centerY" secondItem="c2r-RS-V7k" secondAttribute="centerY" id="uth-iA-51l"/>
             </constraints>
             <point key="canvasLocation" x="17.557251908396946" y="20.422535211267608"/>
         </view>
     </objects>
     <resources>
+        <image name="ellipsis" catalog="system" width="128" height="41"/>
+        <systemColor name="labelColor">
+            <color white="0.0" alpha="1" colorSpace="custom" customColorSpace="genericGamma22GrayColorSpace"/>
+        </systemColor>
         <systemColor name="secondaryLabelColor">
             <color red="0.23529411759999999" green="0.23529411759999999" blue="0.26274509800000001" alpha="0.59999999999999998" colorSpace="custom" customColorSpace="sRGB"/>
         </systemColor>

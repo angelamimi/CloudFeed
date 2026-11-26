@@ -46,14 +46,11 @@ nonisolated protocol NextcloudKitServiceProtocol: AnyObject, Sendable {
     func downloadPreview(account: String, fileId: String, previewPath: String, iconPath: String, etag: String) async
     func downloadAvatar(account: String, userId: String, fileNameLocalPath: String, etag: String?, avatarSize: Int) async -> String?
     func getDirectDownload(fileId: String, account: String) async -> URL?
-
     func search(account: String, userId: String, urlBase: String, mediaPath: String, fromDate: Date, toDate: Date,
                 update: @concurrent @Sendable @escaping (_ metadatas: [Metadata], _ syncFromDate: Date?, _ syncToDate: Date?, _ fromDate: Date?, _ toDate: Date?) async -> Void,
-                finish: @concurrent @Sendable @escaping (_ error: Bool) async -> Void) async
-
+                search: @concurrent @Sendable @escaping () async -> Void) async -> (error: Bool, count: Int)
     func setFavorite(fileName: String, favorite: Bool, account: String) async -> Bool
     func listingFavorites(account: String) async -> (account: String, files: [Metadata]?)
-
     func getUserProfile(account: String) async -> Profile?
     func getCapabilitiesServerVersion(_ account: String) async -> String?
     func getQuota(account: String, userId: String) async -> (quotaUsed: Int64, quotaTotal: Int64)?
@@ -310,7 +307,7 @@ nonisolated final class NextcloudKitService: NextcloudKitServiceProtocol {
     @concurrent
     func search(account: String, userId: String, urlBase: String, mediaPath: String, fromDate: Date, toDate: Date,
                 update: @concurrent @Sendable @escaping (_ metadatas: [Metadata], _ syncFromDate: Date?, _ syncToDate: Date?, _ fromDate: Date?, _ toDate: Date?) async -> Void,
-                finish: @concurrent @Sendable @escaping (_ error: Bool) async -> Void) async {
+                search: @concurrent @Sendable @escaping () async -> Void) async -> (error: Bool, count: Int) {
 
         let nkCommon = NextcloudKit.shared.nkCommonInstance
         var paginateToken: String?
@@ -328,8 +325,7 @@ nonisolated final class NextcloudKitService: NextcloudKitServiceProtocol {
         let httpBodyString = String(format: getSearchRequestBody(href: href, elementDate: elementDate, toDate: toDateString, fromDate: fromDateString, limit: 100000.description))
 
         guard let httpBody = httpBodyString.data(using: .utf8) else {
-            await finish(true)
-            return
+            return (error: true, count: 0)
         }
 
         var totalCount = 0
@@ -341,6 +337,8 @@ nonisolated final class NextcloudKitService: NextcloudKitServiceProtocol {
             }
 
             var isPaginate: Bool = false
+
+            await search()
 
             let options = NKRequestOptions(timeout: 180, taskDescription: "search", paginate: true,
                                            paginateToken: paginateToken, paginateOffset: paginateOffset, paginateCount: paginateCount,
@@ -391,21 +389,21 @@ nonisolated final class NextcloudKitService: NextcloudKitServiceProtocol {
                 }
             } else {
                 Self.logger.error("Search failed with error: \(results.error.errorCode) description: \(results.error.errorDescription)")
-                await finish(true)
-                break
+                return (error: true, count: 0)
             }
 
             Self.logger.debug("Search paginateOffset: \(paginateOffset) totalCount: \(totalCount) paginateTotal: \(paginateTotal)")
 
             if !isPaginate || totalCount >= paginateTotal || paginateOffset >= paginateTotal {
                 Self.logger.debug("Search finished paginating")
-                await finish(false)
-                break
+                return (error: false, count: totalCount)
             }
 
             page += 1
             paginateOffset = page * paginateCount
         }
+
+        return (error: false, count: totalCount)
     }
 
     private func getSearchRequestBody(href: String, elementDate: String, toDate: String, fromDate: String, limit: String) -> String {
